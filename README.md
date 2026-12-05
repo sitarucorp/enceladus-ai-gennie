@@ -460,6 +460,13 @@ question=Spring बूट म्हणजे काय ?
 }
 ```
 
+cat Modelfile:
+WIP :- LoRA and QLoRA needs to add for Sanskrit Language Experts incorporated into existing LLaMA3.2: 3.2b weight
+
+```
+FROM llama3.2:latest
+PARAMETER num_ctx 65536
+```
 <p align="left">
   <img src="enceladus-ai-demo-dashboard/src/main/resources/logo.png" alt="Enceladus AI Gennie" width="320" />
 </p>
