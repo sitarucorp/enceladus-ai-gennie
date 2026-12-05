@@ -1,5 +1,0 @@
-FROM llama3.2:latest
-PARAMETER num_ctx 65536
-
-# command to inherit new model with 64 kb context instead 16 kb
-# ollama create llama3.2x64:local -f Modelfile
