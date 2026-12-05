@@ -1,4 +1,7 @@
-# Enceladus AI Gennie
+# Eliza AI
+
+
+## Enceladus AI Gennie
 
 
 [![Maven](https://github.com/sitarucorp/enceladus-ai-gennie/actions/workflows/maven.yml/badge.svg)](https://github.com/sitarucorp/enceladus-ai-gennie/actions/workflows/maven.yml)
