@@ -471,4 +471,7 @@ PARAMETER num_ctx 65536
   <img src="enceladus-ai-demo-dashboard/src/main/resources/logo.png" alt="Enceladus AI Gennie" width="320" />
 </p>
 
+
+ https://girishsmahajan.online/
+ 
 © Enceladus AI Gennie 2026
