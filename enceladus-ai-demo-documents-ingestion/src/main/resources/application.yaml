@@ -28,3 +28,11 @@ spring:
         index-type: HNSW
         distance-type: COSINE_DISTANCE
         dimensions: 768
+
+app:
+  documents:
+    directory: ${APP_DOCUMENTS_DIRECTORY:./documents/inbox}
+    state-file: ${APP_DOCUMENTS_STATE_FILE:./.document-ingestion-state/processed.properties}
+    poll-interval-ms: ${APP_DOCUMENTS_POLL_INTERVAL_MS:300000}
+    ready-file: ${APP_DOCUMENTS_READY_FILE:/tmp/documents-ingestion-ready}
+    minimum-file-age: ${APP_DOCUMENTS_MINIMUM_FILE_AGE:PT1M}

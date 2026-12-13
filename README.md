@@ -6,7 +6,7 @@
 
 [![Maven](https://github.com/sitarucorp/enceladus-ai-gennie/actions/workflows/maven.yml/badge.svg)](https://github.com/sitarucorp/enceladus-ai-gennie/actions/workflows/maven.yml)
 
-Enceladus AI Gennie is a Java-based AI assistant demo for asking questions about documents. It combines a Spring Boot REST backend, a Vaadin dashboard, and a Spring AI retrieval augmented generation (RAG) service. A separate documents-ingestion service preloads PDF content into PostgreSQL with pgvector; the RAG service retrieves relevant passages and asks Ollama to answer from that context.
+Enceladus AI Gennie is a Java-based AI assistant demo for asking questions about documents. It combines a Spring Boot REST backend, a Vaadin dashboard, and a Spring AI retrieval augmented generation (RAG) service. A separate documents-ingestion service preloads bundled PDFs and polls a mounted directory for new PDFs, storing their embeddings in PostgreSQL with pgvector; the RAG service retrieves relevant passages and asks Ollama to answer from that context.
 
 The active Maven modules include `commons`, `dashboard`, `backend`, `rag`, MCP client/server, and documents-ingestion. The commented modules in the root POM mark planned Java work, including admin and configuration services.
 
@@ -27,11 +27,11 @@ A Java 25, Spring Boot multi-module demo combining a Vaadin dashboard, a reactiv
 | `enceladus-demo-devops/`        | Deployment, monitoring, and supporting scripts                    |
 | `.github/workflows/`            | Maven CI workflow                                                 |
 
-The Maven reactor builds the API, UI, backend, RAG, MCP, and documents-ingestion modules. Docker Compose starts PostgreSQL and Ollama, loads the required Ollama models, runs `documents-ingestion` to completion, and then starts `rag`.
+The Maven reactor builds the API, UI, backend, RAG, MCP, and documents-ingestion modules. Docker Compose starts PostgreSQL and Ollama, loads the required Ollama models, preloads bundled PDFs, starts the long-running document poller, and then starts `rag`.
 
 ## Runtime stack
 
-The versions are managed in the root `pom.xml` and module POMs: Java 25, Spring Boot 4.0.9, Spring AI 2.0.2, Vaadin 25.0.0, and JaCoCo 0.8.16. The RAG service uses Ollama `llama3.2` for chat and `nomic-embed-text` for embeddings; PostgreSQL 17 with pgvector stores vectors.
+The versions are managed in the root `pom.xml` and module POMs: Java 25, Spring Boot 4.0.9, Spring AI 2.0.2, Vaadin 25.0.0, and JaCoCo 0.8.16. The RAG service uses Ollama `llama3.2` for chat and `nomic-embed-text` for embeddings; PostgreSQL 19 with pgvector stores vectors.
 
 ## Run with Docker Compose
 
@@ -47,12 +47,16 @@ Start the complete demo, including dashboard, backend, and Nginx:
 docker compose up --build -d
 ```
 
-Compose downloads the configured Ollama models on first startup. Follow logs or stop the stack with:
+Compose downloads the configured Ollama models on first startup. Put completed PDF files in `documents/inbox`; the ingestion service checks this directory at startup and every five minutes. New or changed files are embedded, and unchanged files are skipped using a persistent manifest. Use a new filename for document revisions, and copy files with a temporary extension before renaming them to `.pdf` so incomplete uploads are not read. Follow logs or stop the stack with:
 
 ```powershell
 docker compose logs -f rag ollama pgvector
 docker compose down
 ```
+
+The `documents-ingestion-state` volume stores the polling manifest. Removing a PDF from the inbox does not remove its existing vectors.
+
+The Compose PostgreSQL 19 volume is mounted at `/var/lib/postgresql`, the data directory layout used by PostgreSQL 18 and later. It uses a new `pgvector-data-v19` volume; an existing PostgreSQL 17 `pgvector-data` volume is left untouched and is not migrated automatically. Back up and migrate that cluster with `pg_upgrade` or dump/restore before reusing its data. The ingestion service preloads the bundled documents into the new database.
 
 The RAG API is available at `http://localhost:8080`:
 
@@ -84,7 +88,7 @@ Start the required dependencies first. For RAG, run PostgreSQL with pgvector and
 ```powershell
 ollama pull llama3.2
 ollama pull nomic-embed-text
-docker run -d --name pgvector -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=ragdb -p 5432:5432 pgvector/pgvector:pg17
+docker run -d --name pgvector -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=ragdb -p 5432:5432 pgvector/pgvector:pg19-trixie
 ```
 
 Then launch a module from the repository root:
@@ -101,16 +105,16 @@ Local RAG configuration defaults to PostgreSQL at `localhost:5432` and Ollama at
 
 ## Stack
 
-| Component  | Version / role                                       |
-|------------|------------------------------------------------------|
-| Java       | 25.0.3 LTS                                           |
- | Maven     |  3.9.9                                               |
-| Spring Boot| 4.0.9                                                |
-| Spring AI  | 2.0.2                                                |
-| Vaadin     | 25.0.0 (Boot 4.0 compatible line)                    |
-| Ollama     | Local model runtime; `llama3.2` is the chat model    |
+| Component  | Version / role                                      |
+|------------|-----------------------------------------------------|
+| Java       | 25.0.3 LTS                                          |
+ | Maven     | 3.9.9                                               |
+| Spring Boot| 4.0.9                                               |
+| Spring AI  | 2.0.2                                               |
+| Vaadin     | 25.0.0 (Boot 4.0 compatible line)                   |
+| Ollama     | Local model runtime; `llama3.2` is the chat model   |
 | Embeddings | `nomic-embed-text` for document and question vectors |
-| PostgreSQL | 17 with pgvector                                     |
+| PostgreSQL | 19 with pgvector                                    |
 
 `llama3.2` is the only chat model configured. RAG also needs an embedding model to index and search documents; `nomic-embed-text` is used only for embeddings, not chat responses.
 
@@ -185,7 +189,7 @@ When running RAG outside Docker, start PostgreSQL with pgvector and Ollama first
 ollama pull llama3.2
 ollama pull nomic-embed-text
 
-docker run -d --name pgvector -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=ragdb -p 5432:5432 pgvector/pgvector:pg17
+docker run -d --name pgvector -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=ragdb -p 5432:5432 pgvector/pgvector:pg19-trixie
 
 ```
 
@@ -205,7 +209,7 @@ ollama ps
 ollama run llama3.2 
 
 
-docker run -d --name pgvector -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=ragdb -p 5432:5432 pgvector/pgvector:pg17
+docker run -d --name pgvector -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=ragdb -p 5432:5432 pgvector/pgvector:pg19-trixie
 
 
 ollama stop llama3.2 

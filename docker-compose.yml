@@ -1,6 +1,6 @@
 services:
   pgvector:
-    image: pgvector/pgvector:pg17
+    image: pgvector/pgvector:pg19-trixie
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
@@ -8,7 +8,7 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      - pgvector-data:/var/lib/postgresql/data
+      - pgvector-data-v19:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d ragdb"]
       interval: 5s
@@ -70,7 +70,7 @@ services:
       pgvector:
         condition: service_healthy
       documents-ingestion:
-        condition: service_completed_successfully
+        condition: service_healthy
 
   documents-ingestion:
     image: enceladus-ai-demo-documents-ingestion:local
@@ -82,12 +82,25 @@ services:
       SPRING_DATASOURCE_USERNAME: postgres
       SPRING_DATASOURCE_PASSWORD: postgres
       SPRING_AI_OLLAMA_BASE_URL: http://ollama:11434
+      APP_DOCUMENTS_DIRECTORY: /data/documents
+      APP_DOCUMENTS_STATE_FILE: /var/lib/documents-ingestion-state/processed.properties
+      APP_DOCUMENTS_POLL_INTERVAL_MS: 300000
+      APP_DOCUMENTS_READY_FILE: /tmp/documents-ingestion-ready
+    volumes:
+      - ./documents/inbox:/data/documents:ro
+      - documents-ingestion-state:/var/lib/documents-ingestion-state
+    healthcheck:
+      test: ["CMD-SHELL", "test -f /tmp/documents-ingestion-ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
     depends_on:
       pgvector:
         condition: service_healthy
       ollama-model-init:
         condition: service_completed_successfully
-    restart: "no"
+    restart: unless-stopped
 
   dashboard:
     build:
@@ -138,5 +151,6 @@ networks:
     name: enceladus-ai-gennie-network
 
 volumes:
-  pgvector-data:
+  pgvector-data-v19:
   ollama-models:
+  documents-ingestion-state:
