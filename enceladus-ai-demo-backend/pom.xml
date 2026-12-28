@@ -109,7 +109,7 @@
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
 				<configuration>
-					<mainClass>com.enceladus.delivery.demo.backend.MphasisDemoBackendApplication</mainClass>
+					<mainClass>com.enceladus.delivery.demo.backend.EnceladusDemoBackendApplication</mainClass>
 					<skip>false</skip>
 					<excludes>
 						<exclude>

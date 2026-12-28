@@ -9,7 +9,7 @@ import java.time.LocalDate;
 
 @Table(name = "task")
 @Builder
-public record Task(@Id Long id, String description, Instant creationDate,
+public record Task(@Id Long id, /*@Encrypted (indexColumn = "description_hmac")*/ String description, Instant creationDate,
                    LocalDate dueDate) implements Comparable<Task> {
     @Override
     public int compareTo(Task other) {

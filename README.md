@@ -6,6 +6,8 @@
 
 [![Maven](https://github.com/sitarucorp/enceladus-ai-gennie/actions/workflows/maven.yml/badge.svg)](https://github.com/sitarucorp/enceladus-ai-gennie/actions/workflows/maven.yml)
 
+[![Girish Mahajan's Portfolio - UptimeRobot](https://badge.uptimerobot.com/psp/4889e918130975fcce23a659d2161742.svg?style=logo&theme=light)](https://stats.uptimerobot.com/Jt3tinZOF4?utm_source=status_badge&utm_medium=referral)
+
 Enceladus AI Gennie is a Java-based AI assistant demo for asking questions about documents. It combines a Spring Boot REST backend, a Vaadin dashboard, and a Spring AI retrieval augmented generation (RAG) service. A separate documents-ingestion service preloads bundled PDFs and polls a mounted directory for new PDFs, storing their embeddings in PostgreSQL with pgvector; the RAG service retrieves relevant passages and asks Ollama to answer from that context.
 
 The active Maven modules include `commons`, `dashboard`, `backend`, `rag`, MCP client/server, and documents-ingestion. The commented modules in the root POM mark planned Java work, including admin and configuration services.
